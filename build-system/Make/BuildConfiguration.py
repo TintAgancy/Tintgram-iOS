@@ -330,7 +330,9 @@ class XcodeManagedCodesigningSource(CodesigningSource):
         pass
 
     def resolve_aps_environment(self):
-        return ""
+        # Tintgram: Xcode-managed signing still needs the push entitlement: without an APNs token Telegram's
+        # servers do not deliver login codes for this app. Xcode switches it to "production" on App Store export.
+        return "development"
 
     def use_xcode_managed_codesigning(self):
         return True

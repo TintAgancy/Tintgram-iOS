@@ -5,7 +5,12 @@ filegroup(
     srcs = glob([
         "Sounds/**/*",
         "Resources/**/*",
-    ], exclude = ["Sounds/**/.*", "Resources/**/.*"]),
+    ], exclude = [
+        "Sounds/**/.*",
+        "Resources/**/.*",
+        # Tintgram: Apple's SF Camera fonts may not ship in third-party apps (ITMS-91198); Font.swift falls back to the system font.
+        "Resources/Fonts/AremacFS-*.otf",
+    ]),
     visibility = ["//visibility:public"],
 )
 

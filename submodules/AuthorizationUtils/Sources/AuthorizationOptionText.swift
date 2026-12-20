@@ -16,7 +16,24 @@ public func authorizationCurrentOptionText(_ type: SentAuthorizationCodeType, ph
     case .sms:
         return parseMarkdownIntoAttributedString(strings.Login_EnterCodeSMSText(phoneNumber).string, attributes: attributes, textAlignment: .center)
     case .otherSession:
-        return parseMarkdownIntoAttributedString(strings.Login_EnterCodeTelegramText(phoneNumber).string, attributes: attributes, textAlignment: .center)
+        // Tintgram: the code really arrives in the official Telegram app, so this text keeps Telegram's name,
+        // and explains Telegram's rule for third-party apps (codes go only to the official app, no SMS).
+        var text = strings.Login_EnterCodeTelegramText(phoneNumber).string
+        for (ours, theirs) in [("Tintgram", "Telegram"), ("TINTGRAM", "TELEGRAM"), ("Тинтграм", "Telegram"), ("ТИНТГРАМ", "TELEGRAM")] {
+            text = text.replacingOccurrences(of: ours, with: theirs)
+        }
+        let language = strings.baseLanguageCode
+        let note: String
+        if language.hasPrefix("ru") {
+            note = "По правилам Telegram код для сторонних приложений приходит только в официальное приложение Telegram, без SMS. Откройте Telegram — код в чате «Telegram»."
+        } else if language.hasPrefix("uk") {
+            note = "За правилами Telegram код для сторонніх застосунків надходить лише в офіційний застосунок Telegram, без SMS. Відкрийте Telegram — код у чаті «Telegram»."
+        } else {
+            note = "By Telegram's rules, login codes for third-party apps are sent only to the official Telegram app, not by SMS. Open Telegram: the code is in the \"Telegram\" chat."
+        }
+        let result = NSMutableAttributedString(attributedString: parseMarkdownIntoAttributedString(text, attributes: attributes, textAlignment: .center))
+        result.append(NSAttributedString(string: "\n\n" + note, font: Font.regular(15.0), textColor: primaryColor.withAlphaComponent(0.6), paragraphAlignment: .center))
+        return result
     case .missedCall:
         let body = MarkdownAttributeSet(font: Font.regular(fontSize), textColor: primaryColor)
         let bold = MarkdownAttributeSet(font: Font.semibold(fontSize), textColor: primaryColor)
