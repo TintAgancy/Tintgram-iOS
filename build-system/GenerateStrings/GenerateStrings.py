@@ -474,6 +474,54 @@ static NSString * _Nonnull getSingle(_PresentationStrings * _Nullable strings, N
         });
         result = fallbackDict[key]; 
     }
+    if (result && ([result rangeOfString:@"elegram"].location != NSNotFound || [result rangeOfString:@"ELEGRAM"].location != NSNotFound || [result rangeOfString:@"елеграм"].location != NSNotFound || [result rangeOfString:@"ЕЛЕГРАМ"].location != NSNotFound || [key hasPrefix:@"Settings.AddAnotherAccount."] || [key isEqualToString:@"Premium.Limits.AccountsInfo"])) {
+        // Wren/Tintgram: show our app name instead of "Telegram" (any letter case, Latin or Cyrillic),
+        // but keep the names of Telegram's own paid services and sites: the user pays Telegram for those.
+        static NSArray<NSArray *> *brandRules = nil;
+        static NSRegularExpression *accountsRegex = nil;
+        static dispatch_once_t brandOnce;
+        dispatch_once(&brandOnce, ^{
+            NSString *keep = @"(?!\\\\s*(Premium|Stars|Business|Gift|Gateway|Passport|API|Ads|Wallet|X\\\\b|Desktop|Web|Mini|Fact|Tips|Bot|Channel|Platform|Open|Research|Messenger LLP|FZ-LLC|для бизнеса|Бизнес|PREMIUM|STARS|BUSINESS)|\\\\.org|\\\\.me|\\\\.ORG|\\\\.ME)";
+            NSString *keepBefore = @"(?<!Звёзды |Звезды |звёзды |звезды |Звёзд |звёзд |Зірки |зірки |платформа |платформе |платформы |платформу |платформі |Platform |Stars |Premium )";
+            NSArray *pairs = @[
+                @[@"Telegram", @"Tintgram"],
+                @[@"TELEGRAM", @"TINTGRAM"],
+                @[@"Телеграмм", @"Тинтграм"],
+                @[@"Телеграм", @"Тинтграм"],
+                @[@"ТЕЛЕГРАМ", @"ТИНТГРАМ"]
+            ];
+            NSMutableArray *rules = [[NSMutableArray alloc] init];
+            for (NSArray *pair in pairs) {
+                NSString *word = [pair[0] hasPrefix:@"T"] ? [NSString stringWithFormat:@"\\\\b%@\\\\b", pair[0]] : pair[0];
+                NSRegularExpression *regex = [NSRegularExpression regularExpressionWithPattern:[NSString stringWithFormat:@"%@%@%@", keepBefore, word, keep] options:0 error:nil];
+                if (regex) {
+                    [rules addObject:@[regex, pair[1]]];
+                }
+            }
+            brandRules = rules;
+            // The account limit is 6 in Tintgram (Telegram: 3, or 4 with Premium).
+            accountsRegex = [NSRegularExpression regularExpressionWithPattern:@"\\\\b(three|four|3|4)\\\\b|трёх|трех|четырёх|четырех|трьох|чотирьох" options:0 error:nil];
+        });
+        // Screens about Telegram's paid services, and about Telegram's apps on other devices, keep its name.
+        bool isPaidServiceText = [key hasPrefix:@"Premium."] || [key hasPrefix:@"Stars."] || [key hasPrefix:@"Business."] || [key hasPrefix:@"Gift."] || [key hasPrefix:@"AuthSessions."];
+        for (NSArray *rule in (isPaidServiceText ? @[] : brandRules)) {
+            NSRegularExpression *regex = rule[0];
+            result = [regex stringByReplacingMatchesInString:result options:0 range:NSMakeRange(0, result.length) withTemplate:rule[1]];
+        }
+        if (accountsRegex && ([key isEqualToString:@"Settings.AddAnotherAccount.Help"] || [key isEqualToString:@"Settings.AddAnotherAccount.PremiumHelp"] || [key isEqualToString:@"Premium.Limits.AccountsInfo"])) {
+            NSTextCheckingResult *match = [accountsRegex firstMatchInString:result options:0 range:NSMakeRange(0, result.length)];
+            if (match) {
+                NSString *found = [result substringWithRange:match.range];
+                NSString *six = @"шести";
+                if ([found isEqualToString:@"three"] || [found isEqualToString:@"four"]) {
+                    six = @"six";
+                } else if ([found isEqualToString:@"3"] || [found isEqualToString:@"4"]) {
+                    six = @"6";
+                }
+                result = [result stringByReplacingCharactersInRange:match.range withString:six];
+            }
+        }
+    }
     if (!result) {
         result = key;
         if (isFound) {

@@ -1,0 +1,15 @@
+diff --git a/tools/plisttool/plisttool.py b/tools/plisttool/plisttool.py
+index 2b7eeccc..b2fe4a45 100644
+--- a/tools/plisttool/plisttool.py
++++ b/tools/plisttool/plisttool.py
+@@ -1211,7 +1211,9 @@ class EntitlementsTask(PlistToolTask):
+     # integer), but just checking "ExpirationDate" seems better.
+     expire = self._profile_metadata.get('ExpirationDate')
+     if expire and expire < datetime.datetime.now():
+-      raise PlistToolError(ENTITLEMENTS_PROFILE_HAS_EXPIRED % (
++      # Wren: the bundled fake-codesigning profiles (simulator builds only) have
++      # expired; warn instead of failing. Real device/App Store builds use real profiles.
++      print('WARNING: ' + ENTITLEMENTS_PROFILE_HAS_EXPIRED % (
+           self.target, expire.isoformat()))
+ 
+     # There is a "Platform" key (contains an array), but looking at at some

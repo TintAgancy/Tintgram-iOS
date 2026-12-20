@@ -342,6 +342,12 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         precondition(!testIsLaunched)
         testIsLaunched = true
+        // Tintgram: no alternate icons are shipped, so an icon picked in an earlier build is reset to ours.
+        if application.alternateIconName != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: {
+                application.setAlternateIconName(nil, completionHandler: nil)
+            })
+        }
         CrashReportCollector.shared.start()
         // Before any account asks for the speech model list: the library's version and this build.
         ChatInputDictationModels.registerClient()
@@ -994,6 +1000,10 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         }, dismissNativeController: {
             self.window?.rootViewController?.dismiss(animated: true, completion: nil)
         }, getAvailableAlternateIcons: {
+            // Tintgram: alternate icons are Telegram's artwork, so none are offered; the app keeps its own icon.
+            if "".isEmpty {
+                return []
+            }
             if #available(iOS 10.3, *) {
                 var icons = [
                     PresentationAppIcon(name: "BlueIcon", imageName: "BlueIcon", isDefault: buildConfig.isAppStoreBuild),

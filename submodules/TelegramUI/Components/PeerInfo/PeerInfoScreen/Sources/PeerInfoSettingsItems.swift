@@ -290,7 +290,10 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
     }))
     
     let premiumConfiguration = PremiumConfiguration.with(appConfiguration: context.currentAppConfiguration.with { $0 })
-    let isPremiumDisabled = premiumConfiguration.isPremiumDisabled
+    // Tintgram: Telegram's paid services are not sold in Tintgram until it has its own App Store purchases
+    // (until then they are bought in @PremiumBot), so Settings lists them as when the server blocks purchases:
+    // Premium and Business only for an account that already has Premium, Stars and gifts only with a balance.
+    let isPremiumDisabled = premiumConfiguration.isPremiumDisabled || "".isEmpty
     if !isPremiumDisabled || context.isPremium {
         items[.payment]!.append(PeerInfoScreenDisclosureItem(id: 100, label: .text(""), text: presentationData.strings.Settings_Premium, icon: PresentationResourcesSettings.premium, action: {
             interaction.openSettings(.premium)
@@ -359,12 +362,7 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
     items[.support]!.append(PeerInfoScreenDisclosureItem(id: 0, text: presentationData.strings.Settings_Support, icon: PresentationResourcesSettings.support, action: {
         interaction.openSettings(.support)
     }))
-    items[.support]!.append(PeerInfoScreenDisclosureItem(id: 1, text: presentationData.strings.Settings_FAQ, icon: PresentationResourcesSettings.faq, action: {
-        interaction.openSettings(.faq)
-    }))
-    items[.support]!.append(PeerInfoScreenDisclosureItem(id: 2, text: presentationData.strings.Settings_Tips, icon: PresentationResourcesSettings.tips, action: {
-        interaction.openSettings(.tips)
-    }))
+    // Tintgram: the FAQ (telegram.org) and the features channel (Telegram Tips) are Telegram's own, so they are not listed.
     
     var result: [(AnyHashable, [PeerInfoScreenItem])] = []
     for section in SettingsSection.allCases {

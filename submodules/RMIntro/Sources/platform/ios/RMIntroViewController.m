@@ -155,6 +155,9 @@ typedef enum {
     bool _loadedView;
     
     NSInteger _accessibilityPendingPage;
+    
+    UIImageView *_brandLogoView; // Tintgram: our logo over the first page's animation
+    CGFloat _brandLogoY;
 }
 @end
 
@@ -444,6 +447,7 @@ typedef enum {
     self.view.backgroundColor = _backgroundColor;
     
     [self loadGL];
+    [self attachBrandLogo];
     
     _wrapperView = [[UIScrollView alloc]initWithFrame:self.view.bounds];
     [self.view addSubview:_wrapperView];
@@ -498,6 +502,19 @@ typedef enum {
     snapshotView.frame = _glkView.frame;
     return snapshotView;
 #else
+    // Tintgram: the GL snapshot leaves out our logo and shows Telegram's sphere, so the logo is snapshotted instead.
+    if (_brandLogoView != nil && _brandLogoView.superview == _glkView && _brandLogoView.alpha > 0.01) {
+        UIView *container = [[UIView alloc] initWithFrame:_glkView.frame];
+        container.backgroundColor = _backgroundColor;
+        UIImageView *logoView = [[UIImageView alloc] initWithFrame:_brandLogoView.frame];
+        logoView.image = _brandLogoView.image;
+        logoView.contentMode = _brandLogoView.contentMode;
+        logoView.clipsToBounds = true;
+        logoView.layer.cornerRadius = _brandLogoView.layer.cornerRadius;
+        logoView.alpha = _brandLogoView.alpha;
+        [container addSubview:logoView];
+        return container;
+    }
     UIImage *image = _glkView.snapshot;
     UIImageView *imageView = [[UIImageView alloc] initWithFrame:_glkView.frame];
     imageView.image = image;
@@ -660,6 +677,8 @@ typedef enum {
     
     _pageControl.frame = CGRectMake(0, pageControlY, self.view.bounds.size.width, 7);
     _glkView.frame = CGRectChangedOriginY(_glkView.frame, glViewY - statusBarHeight);
+    _brandLogoY = glViewY - statusBarHeight;
+    [self attachBrandLogo];
     
     CGFloat startButtonWidth = MIN(430.0 - 48.0, self.view.bounds.size.width - 48.0f);
     UIView *startButton = self.createStartButton(startButtonWidth);
@@ -832,6 +851,43 @@ NSInteger _current_page_end;
     }
     
     [_pageControl setCurrentPage:_currentPage];
+    
+    // Tintgram: our logo is shown on the first page and fades out as the next page slides in.
+    [self attachBrandLogo];
+    CGFloat brandProgress = scrollView.frame.size.width > 0.0 ? scrollView.contentOffset.x / scrollView.frame.size.width : 0.0;
+    _brandLogoView.alpha = MAX(0.0, MIN(1.0, 1.0 - brandProgress * 2.0));
+}
+
+- (void)attachBrandLogo {
+    if (_brandLogoView == nil) {
+        _brandLogoView = [[UIImageView alloc] init];
+        _brandLogoView.image = [UIImage imageNamed:@"tintgram_intro_logo.png"];
+        _brandLogoView.contentMode = UIViewContentModeScaleAspectFill;
+        _brandLogoView.clipsToBounds = true;
+        _brandLogoView.userInteractionEnabled = false;
+    }
+    if (_glkView != nil) {
+        if (_brandLogoView.superview != _glkView) {
+            [_glkView addSubview:_brandLogoView];
+        }
+        CGSize size = _glkView.bounds.size;
+        CGFloat side = floor(MIN(size.width, size.height) * 0.84);
+        _brandLogoView.frame = CGRectMake(floor((size.width - side) / 2.0), floor((size.height - side) / 2.0), side, side);
+        _brandLogoView.layer.cornerRadius = side * 0.2237;
+        [_glkView bringSubviewToFront:_brandLogoView];
+    } else if (self.isViewLoaded) {
+        // No animation view (the Apple-silicon simulator skips OpenGL): place the logo where the animation would be.
+        if (_brandLogoView.superview != self.view) {
+            [self.view addSubview:_brandLogoView];
+        }
+        CGFloat size = 200.0;
+        if ([UIDevice currentDevice].userInterfaceIdiom == UIUserInterfaceIdiomPad) {
+            size *= 1.2;
+        }
+        CGFloat side = floor(size * 0.84);
+        _brandLogoView.frame = CGRectMake(floor((self.view.bounds.size.width - side) / 2.0), _brandLogoY + floor((size - side) / 2.0), side, side);
+        _brandLogoView.layer.cornerRadius = side * 0.2237;
+    }
 }
 
 - (void)accessibilityShowPage:(NSInteger)page {

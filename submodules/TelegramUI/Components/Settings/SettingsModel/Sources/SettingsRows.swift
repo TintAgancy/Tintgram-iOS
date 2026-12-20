@@ -240,7 +240,8 @@ public func settingsSections(_ f: SettingsFacts) -> [(section: SettingsSection, 
         extra.append(.watch)
     }
     rows[.extra] = extra
-    rows[.support] = [.askQuestion, .faq, .features]
+    // Tintgram: the FAQ (telegram.org) and the features channel (Telegram Tips) are Telegram's own, so they are not listed.
+    rows[.support] = [.askQuestion]
 
     return SettingsSection.allCases.compactMap { section in
         guard let sectionRows = rows[section], !sectionRows.isEmpty else {
@@ -265,14 +266,14 @@ public struct SettingsAccountKind: Equatable {
 /// (outside the test environment) or any other non-test account is Premium; test accounts are not counted. `count` is
 /// what the limit screen shows.
 public func settingsAddAccountLimit(current: SettingsAccountKind, others: [SettingsAccountKind]) -> (count: Int, limit: Int, reached: Bool) {
-    var limit = 3
+    var limit = 6 // Wren: 6 accounts
     if current.isPremium && !current.isTest {
-        limit = 4
+        limit = 6
     }
     var count = 1
     for other in others where !other.isTest {
         if other.isPremium {
-            limit = 4
+            limit = 6
         }
         count += 1
     }

@@ -1,3 +1,44 @@
+# Tintgram for iOS
+
+Tintgram is an independent messaging client for iPhone, built on the open-source
+[Telegram-iOS](https://github.com/TelegramMessenger/Telegram-iOS) code and the public Telegram API.
+
+It is **not** affiliated with, endorsed or sponsored by Telegram FZ-LLC.
+
+## Licence
+
+This project is a fork of Telegram-iOS and is distributed under the same licence,
+the **GNU General Public License v2.0** (see `LICENSE`). The full source code of every
+version published on the App Store is available in this repository.
+
+## What is changed from Telegram-iOS
+
+- Own name, icon, launch screen and intro screens.
+- Own `api_id` (not included here, see below).
+- Telegram's paid services are listed only for accounts that already have them;
+  Stars are bought in Telegram's official @PremiumBot.
+- App Store privacy manifest (`PrivacyInfo.xcprivacy`).
+
+## Building
+
+0. Apply `patches/rules_apple-plisttool.patch` inside `build-system/bazel-rules/rules_apple`
+   (lets simulator builds use the bundled, expired fake-codesigning profiles).
+
+1. Get your own `api_id` and `api_hash` at https://my.telegram.org/apps.
+   Never commit them: this repository does not contain ours.
+2. Follow the build instructions of Telegram-iOS: `build-system/Make/Make.py`
+   with your own configuration in `build-input/configuration-repository`
+   (this folder is ignored by git).
+
+## Contact
+
+support@tintgram.app
+
+
+---
+
+## Original Telegram-iOS build guide
+
 # Telegram iOS Source Code Compilation Guide
 
 We welcome all developers to use our API and source code to create applications on our platform.

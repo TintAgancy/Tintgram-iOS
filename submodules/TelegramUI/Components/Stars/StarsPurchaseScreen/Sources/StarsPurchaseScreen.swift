@@ -1004,6 +1004,8 @@ public final class StarsPurchaseScreen: ViewControllerComponentContainer {
     public override var ready: Promise<Bool> {
         return self._ready
     }
+    
+    private var premiumBotFallbackDisposable: Disposable?
         
     public init(
         context: AccountContext,
@@ -1084,6 +1086,33 @@ public final class StarsPurchaseScreen: ViewControllerComponentContainer {
         if let navigationBar = self.navigationBar {
             navigationBar.customOverBackgroundContentView.insertSubview(self.overNavigationContainer, at: 0)
         }
+        
+        // Tintgram: the App Store sells Stars only to Telegram's own app, so when none of Telegram's
+        // store products are offered here, Stars are bought in @PremiumBot (paid through Telegram's
+        // servers), as other Telegram clients do.
+        let storeProducts: Signal<[InAppPurchaseManager.Product], NoError> = context.inAppPurchaseManager?.availableProducts ?? .single([])
+        self.premiumBotFallbackDisposable = (combineLatest(storeProducts, context.engine.payments.starsTopUpOptions())
+        |> filter { _, options in
+            return !options.isEmpty
+        }
+        |> take(1)
+        |> deliverOnMainQueue).start(next: { [weak self] products, options in
+            guard let self else {
+                return
+            }
+            if options.contains(where: { option in products.contains(where: { $0.id == option.storeProductId }) }) {
+                return
+            }
+            let navigationController = self.navigationController as? NavigationController
+            self.dismiss()
+            if let navigationController {
+                context.sharedContext.openExternalUrl(context: context, urlContext: .generic, url: "https://t.me/PremiumBot", forceExternal: false, presentationData: context.sharedContext.currentPresentationData.with { $0 }, navigationController: navigationController, dismissInput: {})
+            }
+        })
+    }
+    
+    deinit {
+        self.premiumBotFallbackDisposable?.dispose()
     }
     
     required public init(coder aDecoder: NSCoder) {

@@ -662,10 +662,10 @@ final class AuthorizationSequencePhoneEntryControllerNode: ASDisplayNode {
             insets.top = navigationBarHeight
         }
         if items.first?.node === self.animationNode {
-            self.animationNode.isHidden = false
-            self.animationNode.visibility = true
-            // The intro animation hands over to the managed one once it completes (and leaves its supernode).
-            self.managedAnimationNode.isHidden = self.animationNode.supernode != nil
+            // Tintgram: the intro animation opens with Telegram's logo, so it is not played; the phone is shown at once.
+            self.animationNode.isHidden = true
+            self.animationNode.visibility = false
+            self.managedAnimationNode.isHidden = false
         } else {
             self.animationNode.isHidden = true
             self.managedAnimationNode.isHidden = true
